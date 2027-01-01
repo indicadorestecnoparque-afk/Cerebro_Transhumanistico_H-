@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cerebro H+</title>
+<!--
+  Pantalla de presentación (splash). iniciar.bat la abre directamente desde el disco,
+  así que se ve al instante aunque el servidor todavía esté arrancando.
+  Cuando el servidor responde, pasa sola a la pantalla de conexión del aplicativo.
+-->
+<style>
+  html, body { margin: 0; height: 100%; }
+  /* Al salir, el fondo pasa del azul oscuro al gris claro de la pantalla de conexión,
+     para que el cambio de página no muestre destellos de otro color. */
+  html { background: #10243A; transition: background-color .5s; }
+  html.saliendo { background: #F4F7FB; }
+  body {
+    background: #10243A; color: #fff; font-family: Roboto, Inter, "Segoe UI", Arial, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: opacity .5s;
+  }
+  body.saliendo { opacity: 0; }
+  .logo {
+    width: 120px; height: 120px; border-radius: 50%; background: #22C7D8; color: #10243A;
+    display: grid; place-items: center; font-size: 46px; font-weight: 700;
+    animation: latido 1.6s ease-in-out infinite, entrada .8s ease-out;
+  }
+  h1 { font-size: 40px; margin: 22px 0 4px; animation: entrada 1s ease-out; }
+  .sub { color: #22C7D8; font-size: 17px; animation: entrada 1.2s ease-out; }
+  .barra { width: 260px; height: 6px; background: #1E3A5A; border-radius: 999px; overflow: hidden; margin-top: 36px; }
+  .barra span { display: block; width: 40%; height: 100%; background: #22C7D8; border-radius: 999px; animation: deslizar 1.3s ease-in-out infinite; }
+  .msg { color: #B9C7D8; font-size: 14px; margin-top: 12px; min-height: 20px; text-align: center; }
+  .ayuda { display: none; max-width: 420px; color: #FBD38D; font-size: 13px; text-align: center; margin-top: 18px; line-height: 1.5; }
+  .ayuda.visible { display: block; }
+  .pie { position: absolute; bottom: 18px; color: #5E7691; font-size: 12px; }
+  @keyframes latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+  @keyframes deslizar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+  @keyframes entrada { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .logo, .barra span { animation: none; } }
+</style>
+</head>
+<body>
+  <div class="logo" aria-hidden="true">H+</div>
+  <h1>Cerebro H+</h1>
+  <div class="sub">Módulo de Visión · Fase 1</div>
+  <div class="barra" aria-hidden="true"><span></span></div>
+  <div class="msg" id="msg" role="status">Iniciando el sistema…</div>
+  <div class="ayuda" id="ayuda">
+    Esto está tardando más de lo normal. La primera vez puede tardar varios minutos mientras
+    instala las librerías. Si no avanza, cierre esta ventana y abra <b>iniciar.bat</b> para ver los detalles.
+  </div>
+  <div class="pie">SENA · Red Tecnoparque</div>
+<script>
+  // Dirección del servidor local de Cerebro H+
+  var SERVIDOR = "http://127.0.0.1:8000";
+  var MINIMO_MS = 1200;        // tiempo mínimo de la presentación, para que se vea el logo
+  var AVISO_MS = 60000;        // si pasa este tiempo sin respuesta, se muestra la ayuda
+  var inicio = Date.now();
+  var mensajes = ["Iniciando el sistema…", "Cargando los módulos…", "Preparando la conexión…"];
+  var iMsg = 0;
+
+  setInterval(function () {
+    iMsg = (iMsg + 1) % mensajes.length;
+    document.getElementById("msg").textContent = mensajes[iMsg];
+  }, 2500);
+
+  // Se pregunta por el ícono del servidor: una imagen se puede cargar desde un archivo local
+  // sin restricciones del navegador. Si carga, el servidor ya está listo.
+  function probar() {
+    var img = new Image();
+    img.onload = function () {
+      var espera = Math.max(0, MINIMO_MS - (Date.now() - inicio));
+      setTimeout(function () {
+        document.getElementById("msg").textContent = "Sistema listo";
+        document.body.classList.add("saliendo");
+        document.documentElement.classList.add("saliendo");
+        setTimeout(function () { location.replace(SERVIDOR + "/#/conexion"); }, 500);
+      }, espera);
+    };
+    img.onerror = function () {
+      if (Date.now() - inicio > AVISO_MS) document.getElementById("ayuda").classList.add("visible");
+      setTimeout(probar, 400);
+    };
+    img.src = SERVIDOR + "/favicon.ico?t=" + Date.now();
+  }
+  probar();
+</script>
+</body>
+</html>

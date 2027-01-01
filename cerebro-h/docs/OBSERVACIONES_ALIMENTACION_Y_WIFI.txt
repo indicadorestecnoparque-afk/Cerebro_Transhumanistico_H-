@@ -1,0 +1,207 @@
+CEREBRO H+ - MÓDULO DE VISIÓN (FASE 1)
+OBSERVACIONES: ALIMENTACIÓN Y RED WI-FI DEL DISPOSITIVO DE CAPTURA
+Fecha: 29/11/2026 (actualizado el 02/12/2026 con las pruebas de video y el 06/12/2026 con las pruebas formales del paso 2)
+Tareas relacionadas en la matriz: T-44, T-45
+======================================================================
+
+1. LO QUE SE OBSERVÓ
+----------------------------------------------------------------------
+- En las pruebas del 29/11/2026, con el ESP32-CAM conectado al punto de
+  acceso (zona Wi-Fi) de un celular, la imagen se cortaba cada 10 a 30
+  segundos y volvía sola entre 5 y 25 segundos después.
+- La aplicación respondió bien: mostró el aviso «Sin conexión», conservó
+  la última imagen válida y se recuperó sola cuando volvió la imagen.
+- En la red de la casa (26/11/2026) la conexión fue estable: 20 de 20
+  capturas válidas, 364 ms en promedio por imagen.
+
+
+2. CAUSA (DIAGNÓSTICO CON EL MONITOR SERIE DE ARDUINO)
+----------------------------------------------------------------------
+En el momento de cada corte, el Monitor Serie (115200 baudios) mostró:
+
+    E BOD: Brownout detector was triggered
+    rst:0x1 (POWERON_RESET)
+
+Significa que el voltaje bajó demasiado y el ESP32 SE REINICIÓ SOLO.
+Después vuelve a arrancar, se conecta al Wi-Fi y la imagen regresa.
+
+¿Por qué pasa?
+- El ESP32-CAM se alimenta desde el conversor USB-Serial CP2102, que toma
+  la energía del puerto USB del computador. Esa corriente es limitada.
+- Cuando la señal Wi-Fi es débil (como la del celular), el ESP32
+  transmite con más potencia y pide picos de corriente más altos.
+- El CP2102 no alcanza a entregar esos picos, el voltaje cae y se activa
+  el detector de bajo voltaje (Brown-Out Detector, BOD).
+- Por eso la placa también se calentaba en algunas pruebas.
+
+
+3. RECOMENDACIONES DE ALIMENTACIÓN (para que la captura sea estable)
+----------------------------------------------------------------------
+a) Usar una FUENTE EXTERNA DE 5 V Y AL MENOS 2 A solo para el ESP32-CAM.
+   Sirve un cargador de celular de 5 V / 2 A con cable USB pelado, o un
+   módulo de alimentación de 5 V.
+
+b) Conexiones:
+     + 5 V de la fuente  ->  pin 5V del ESP32-CAM
+     GND de la fuente    ->  pin GND del ESP32-CAM
+     CP2102: dejar conectados TX, RX y GND (tierra común obligatoria)
+             y QUITAR el cable de 5 V del CP2102.
+
+c) Usar cables cortos y gruesos. Evitar la protoboard para la
+   alimentación: sus contactos pierden voltaje.
+
+d) Poner un condensador electrolítico de 470 a 1000 µF (16 V o más)
+   entre 5V y GND, lo más cerca posible del ESP32-CAM. Respetar la
+   polaridad: la pata marcada con «−» va a GND.
+
+e) No alimentar el ESP32-CAM por el pin de 3.3 V.
+
+f) No desactivar el detector de bajo voltaje en el código: oculta el
+   problema y la cámara puede fallar de formas más difíciles de detectar.
+
+
+4. RECOMENDACIONES DE LA RED WI-FI
+----------------------------------------------------------------------
+a) La red debe ser de 2.4 GHz. El ESP32 no se conecta a redes de 5 GHz.
+
+b) Preferir un router fijo (casa o laboratorio) antes que la zona Wi-Fi
+   de un celular. Los celulares ahorran batería en el punto de acceso y
+   la señal es más débil e intermitente.
+
+c) Si se usa la zona Wi-Fi del celular:
+   - Mantener el celular cerca del ESP32-CAM (menos de 3 metros).
+   - Desactivar el ahorro de batería y el apagado automático de la zona
+     Wi-Fi.
+   - Mantener el celular conectado al cargador.
+
+d) Ubicar el ESP32-CAM con línea de vista al router, lejos de paredes
+   gruesas, metal y microondas. La antena del ESP32-CAM es pequeña (va
+   impresa en la placa).
+
+e) Reservar una IP fija para el ESP32-CAM en el router (reserva DHCP).
+   Así la dirección no cambia y no hay que modificar ESP32_URL en el
+   archivo backend\.env.
+
+f) Usar una red sin página de inicio de sesión (portal cautivo); el
+   ESP32 no puede iniciar sesión en ese tipo de redes.
+
+g) Cada vez que cambie la red:
+   1. Cambiar el nombre y la clave en firmware\camera_web_server\credenciales_wifi.h
+      (no se sube a GitHub).
+   2. Cargarlo con el puente IO0-GND puesto; luego quitar el puente y
+      pulsar RST.
+   3. Leer la nueva dirección en el Monitor Serie y escribirla en
+      ESP32_URL dentro de backend\.env.
+   Con el firmware propio (firmware\cerebro_cam, tarea T-40) la red se
+   podrá cambiar desde el celular, sin volver a programar.
+
+h) Nunca subir a GitHub el nombre ni la clave de una red Wi-Fi.
+
+
+5. PRUEBAS CON VIDEO CONTINUO (01 Y 02/12/2026) - OBSERVACIÓN PARA EL EQUIPO
+----------------------------------------------------------------------
+Contexto: desde las mejoras del paso 2 el aplicativo recibe VIDEO continuo
+del ESP32 (hasta 12 imágenes por segundo) en lugar de una foto por segundo.
+El video exige más a la red Wi-Fi y a la alimentación del ESP32.
+Condiciones: ESP32-CAM alimentado por el CP2102, punto de acceso de un
+celular (IP 192.168.15.45), resolución VGA y calidad alta.
+
+01/12/2026 (versión anterior a la corrección):
+- 13 cortes en unos 14 minutos, recuperados solos en 1 a 10 segundos.
+- Se encontró un error del aplicativo: al reconectarse reenviaba los 9
+  ajustes de imagen dentro del mismo ciclo que lee el video; mientras el
+  ESP32 respondía, el video se detenía y se provocaba otro corte.
+- Corregido el mismo día (pull request #3): los ajustes se envían en
+  segundo plano y solo los que cambiaron.
+
+02/12/2026 (con la corrección):
+- 8 cortes en unos 8 minutos, casi todos recuperados en 1 a 7 segundos
+  (uno de 17 s). Desde las 20:45 bajó a un corte en 3 minutos.
+- El aplicativo funcionó correctamente: detectó cada corte, mostró el
+  aviso, conservó la última imagen y se recuperó solo, sin perder datos.
+- Diagnóstico con el registro del servidor:
+    * 7 de 8 cortes: después del corte el registro dice «el dispositivo
+      ya los tenía aplicados», es decir, el ESP32 NO se reinició.
+      Causa: la red Wi-Fi del celular (señal débil o ahorro de energía).
+    * 1 de 8 cortes (20:43): el registro dice «9 de 9 cambios aceptados
+      (0 ya estaban)», es decir, el ESP32 SE REINICIÓ y perdió sus
+      ajustes. Causa probable: bajo voltaje (ver sección 2).
+
+Conclusión: los cortes NO son una falla del aplicativo. Vienen del
+entorno de prueba (red del celular y alimentación por el CP2102). En una
+red estable y con la fuente de 5 V / 2 A deberían desaparecer sin cambiar
+el código.
+
+Cómo leer el registro (ventana negra) en próximas pruebas:
+- «Ajustes de imagen: el dispositivo ya los tenía aplicados» después de
+  un corte -> corte de RED.
+- «Ajustes ... X de X cambios aceptados (0 ya estaban)» después de un
+  corte -> el ESP32 SE REINICIÓ (revisar alimentación; en el Monitor
+  Serie debe aparecer «E BOD» o «rst:»).
+
+Ajustes recomendados mientras se use la red del celular y el CP2102:
+- Detección -> «Ajustes de imagen»: resolución CIF y calidad media.
+- backend\.env: VIDEO_FPS_MAX=6 y TIMEOUT_CONEXION=8 (los bajones de
+  menos de 8 segundos ya no se muestran como «sin conexión»).
+- Para demostraciones y pruebas formales: usar una red estable (casa o
+  laboratorio).
+
+
+6. PRUEBAS FORMALES DEL PASO 2 (06/12/2026) - OBSERVACIÓN PARA EL EQUIPO
+----------------------------------------------------------------------
+Condiciones: las mismas de la sección 5 (red del celular, CP2102, VGA y
+calidad alta) y TIMEOUT_CONEXION=5 (sin el valor 8 recomendado). Pruebas
+de la tarde-noche (18:27 a 19:56), con poca luz en la habitación.
+Fuente: 7 grabaciones de pantalla; el registro de la ventana negra se
+reconstruyó leyendo las grabaciones (la ventana se cerró sin copiarlo).
+
+Lo que se vio (son mínimos: solo cuenta lo que quedó en pantalla):
+- 77 cortes en 81 minutos (casi uno por minuto), todos recuperados solos.
+- Video de 0 a 6 imágenes por segundo (lo normal fue 1), varias veces en
+  «modo foto». Lo esperado con buena red y buena luz son 8 a 12.
+- 12 reinicios del ESP32 (mensajes «X de 9 cambios aceptados (0 ya
+  estaban)» con X mayor que 0) -> bajo voltaje, igual que en la sección 2.
+- 31 veces «0 de 9 cambios aceptados (0 ya estaban)»: el ESP32 seguía
+  mandando imágenes de vez en cuando, pero no contestaba las órdenes de
+  ajuste. Es un síntoma nuevo: el pequeño servidor web del firmware de
+  ejemplo (CameraWebServer) se queda sin conexiones libres después de
+  muchos cortes. Solución de fondo: firmware propio (tarea T-40) y la
+  fuente de 5 V / 2 A. Solución inmediata: apagar y encender el ESP32.
+- Con poca luz, la opción «Exposición para poca luz» alarga el tiempo de
+  cada foto del sensor y baja las imágenes por segundo.
+
+Conclusión: el aplicativo cumplió (detección, avisos, historial,
+privacidad y recuperación automática). La fluidez del video (prueba
+P2-02) no se pudo demostrar en estas condiciones: depende de la red, de
+la alimentación y de la luz, no del código. Detalle completo en
+docs/INFORME_VALIDACION_PASO2.md.
+
+Otro hallazgo (ya corregido en el código): un clic dentro de la ventana
+negra la ponía en modo «Seleccionar» y Windows detenía el servidor; el
+aplicativo quedaba «sin conexión» aunque el ESP32 estuviera bien. Ahora
+la ventana ya no entra en ese modo y el registro se guarda solo en
+data\registros\registro_AAAA-MM-DD.log.
+
+Cómo leer el registro, además de lo de la sección 5:
+- «0 de 9 cambios aceptados (0 ya estaban)» -> el ESP32 no responde las
+  órdenes: apagar y encender el ESP32 y revisar la red.
+
+Para repetir P2-02 y P2-14 (cuando se pueda):
+- Fuente de 5 V / 2 A, red estable y la habitación bien iluminada.
+- «Ajustes de imagen»: CIF, calidad media y, con buena luz, sin
+  «Exposición para poca luz».
+- backend\.env: TIMEOUT_CONEXION=8.
+- No es necesario tocar la ventana negra: el registro queda en
+  data\registros\.
+
+
+7. PENDIENTE
+----------------------------------------------------------------------
+- Conseguir la fuente de 5 V / 2 A y repetir las pruebas 4 (estabilidad
+  de 10 minutos) y 5 (desconexión y recuperación) con el Monitor Serie
+  abierto. Criterio de aprobación: que no vuelvan a aparecer «E BOD» ni
+  «rst:» durante los 10 minutos.
+- Hacer la prueba final en la red del laboratorio (tarea T-35).
+- Repetir la prueba de video de 10 minutos en una red estable y con la
+  fuente externa; registrar el resultado en esta sección (junto con
+  P2-02 y P2-14 del paso 2, ver sección 6).

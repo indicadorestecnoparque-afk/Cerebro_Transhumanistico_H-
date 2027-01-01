@@ -1,0 +1,19 @@
+{
+  "a_problema_bienvenida_prematura": {
+    "t": 3.68,
+    "href": "http://127.0.0.1:8000/#/conexion",
+    "hash": "#/conexion",
+    "conConexion": true,
+    "appVisibility": "hidden",
+    "bienvenidaVisible": true,
+    "conexionVisible": true
+  },
+  "b_hash_final_tras_autotransicion": "#/bienvenida",
+  "errores_por_pantalla": {
+    "a_presentacion": [],
+    "b_conexion": [],
+    "c_pantallas": [],
+    "d_escenarios": [],
+    "e_ventana_pequena": []
+  }
+}

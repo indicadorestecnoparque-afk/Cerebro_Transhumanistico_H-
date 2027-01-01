@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cerebro H+ · Módulo de Visión</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    /* Mientras se muestra la pantalla de conexión no se ve nada del resto del aplicativo
+       (ni siquiera antes de que carguen los estilos y el JavaScript). */
+    html, body { background: #F4F7FB; }
+    html.con-conexion .app, html.con-conexion .pruebas { visibility: hidden; }
+  </style>
+  <script>
+    // Si se llega desde la presentación (#/conexion), se muestra la pantalla de conexión
+    // desde el primer instante, sin que se vea antes el resto del aplicativo.
+    if (location.hash.indexOf("#/conexion") === 0) document.documentElement.classList.add("con-conexion");
+  </script>
+</head>
+<body>
+  <div class="app">
+    <header class="barra">
+      <div class="marca">
+        <div class="marca-logo" aria-hidden="true">H+</div>
+        <div><strong>Cerebro H+</strong><small>Módulo de Visión · Fase 1</small></div>
+      </div>
+      <div class="barra-titulo">
+        <h1 id="titulo-vista">Bienvenida y conexión</h1>
+        <p id="subtitulo-vista">Identidad del sistema y estado del ESP32-S3-CAM</p>
+      </div>
+      <div class="barra-acciones">
+        <span id="indicador-conexion" class="capsula buscando" role="status" aria-live="polite">Buscando dispositivo</span>
+        <button class="icono-btn" id="btn-notificaciones" title="Notificaciones" aria-label="Notificaciones"></button>
+        <a class="avatar" href="#/operador" title="Operador" aria-label="Perfil del operador"></a>
+      </div>
+    </header>
+
+    <nav class="menu" id="menu" aria-label="Secciones"></nav>
+
+    <main class="contenido" id="vista" tabindex="-1"></main>
+  </div>
+
+  <div class="pruebas oculto" id="pruebas"></div>
+
+  <div class="conexion" id="conexion" aria-label="Conexión con el dispositivo">
+    <!-- Tarjeta visible desde el primer instante; conexion.js la reemplaza con el progreso real -->
+    <div class="conexion-tarjeta">
+      <div class="conexion-cab">
+        <div class="marca-logo" aria-hidden="true">H+</div>
+        <div><h2>Conectando con el dispositivo</h2><p>ESP32-S3-CAM · red del laboratorio</p></div>
+      </div>
+      <div class="barra-progreso"><span style="width:0%"></span></div>
+      <ul class="conexion-pasos">
+        <li class="trabajando"><span class="cx-ic"></span>Servidor listo</li>
+        <li><span class="cx-ic"></span>Base de datos lista</li>
+        <li><span class="cx-ic"></span>Buscando el dispositivo en la red…</li>
+        <li><span class="cx-ic"></span>Dispositivo encontrado</li>
+        <li><span class="cx-ic"></span>Recibiendo imágenes</li>
+      </ul>
+    </div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

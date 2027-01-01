@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+backend/.env
+
+# Datos (base de datos e imágenes privadas: nunca subir al repositorio)
+data/cerebro.db
+data/imagenes/
+data/simulador/*
+!data/simulador/.gitkeep
+data/registro.log
+data/registros/
+data/ajustes_camara.json
+
+# Evidencia de QA (capturas e imágenes reales de la cámara: no subir)
+# Nota: capturas/ y evidencia/ ya no se generan dentro de qa/, se guardan en
+# evidencias\paso-1\validacion\ (fuera del repositorio). Se deja
+# la regla por si algún script antiguo las vuelve a crear aquí.
+qa/capturas/
+qa/evidencia/
+
+# Credenciales Wi-Fi reales del firmware de pruebas (nunca subir)
+firmware/**/credenciales_wifi.h
